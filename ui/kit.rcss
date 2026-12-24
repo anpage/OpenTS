@@ -451,7 +451,7 @@ input[type='range'] sliderbar
 	margin-top: 1dp;
 	margin-left: -0.5dp;
 	margin-right: 0.5dp;
-	background-color: #70ff00;
+	background-color: #2c2c2c;
 	decorator: image(trakgrip.pcx scale-none left top);
 }
 
