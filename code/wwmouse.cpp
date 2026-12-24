@@ -64,6 +64,7 @@
 #include "dbgprint.h"
 #include "globals.h"
 #include "goptions.h"
+#include "mainopt.h"
 #include "misc.h"
 #include "sdl/sdlwindow.h"
 #include "shapeset.h"
@@ -92,6 +93,11 @@ static int Cursor_Scale(void)
 
 	VideoScaleInfo const & scale = Video_Get_Scale_Info();
 	float smaller = scale.ScaleX < scale.ScaleY ? scale.ScaleX : scale.ScaleY;
+
+	// The pointer keeps its in-game size over the menus, whose smaller frame is enlarged more.
+	if (Menu_Frame_Active()) {
+		smaller = (float)Video_Fit_Scale(Options.ScreenWidth, Options.ScreenHeight);
+	}
 
 	int result = (int)(smaller + 0.5f);
 	if (result < 1) result = 1;

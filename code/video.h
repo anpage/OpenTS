@@ -55,6 +55,7 @@ void Video_Present_If_Dirty(void);
 void Video_Present_Now(void);
 
 VideoScaleInfo const & Video_Get_Scale_Info(void);
+double Video_Fit_Scale(int width, int height);
 
 unsigned int Video_Presents_Per_Second(void);
 unsigned int Video_Present_Interval(void);

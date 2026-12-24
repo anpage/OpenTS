@@ -101,6 +101,29 @@ static void Update_Present_Interval(int refreshrate)
 
 
 /// <summary>
+/// Reports how much a frame of the given size is enlarged to fill the window.
+/// </summary>
+/// <param name="width">The frame's width, which must be positive.</param>
+/// <param name="height">The frame's height, which must be positive.</param>
+/// <returns>The enlargement, or 1 while the window has no drawable area.</returns>
+double Video_Fit_Scale(int width, int height)
+{
+	if (_ScaleInfo.DrawableWidth <= 0 || _ScaleInfo.DrawableHeight <= 0) {
+		return(1.0);
+	}
+
+	double scalex = (double)_ScaleInfo.DrawableWidth / (double)width;
+	double scaley = (double)_ScaleInfo.DrawableHeight / (double)height;
+	double scale = (scalex < scaley) ? scalex : scaley;
+
+	if (Options.IntegerScaling && scale >= 1.0) {
+		scale = (double)(int)scale;
+	}
+	return(scale);
+}
+
+
+/// <summary>
 /// Works out where the game's frame sits inside the window.
 /// The frame keeps its shape, so it is grown by whichever of the two axes runs out first
 /// and centered in what is left over.
@@ -120,13 +143,7 @@ static void Update_Scale_Info(void)
 		return;
 	}
 
-	double scalex = (double)_ScaleInfo.DrawableWidth / (double)_ScaleInfo.GameWidth;
-	double scaley = (double)_ScaleInfo.DrawableHeight / (double)_ScaleInfo.GameHeight;
-	double scale = (scalex < scaley) ? scalex : scaley;
-
-	if (Options.IntegerScaling && scale >= 1.0) {
-		scale = (double)(int)scale;
-	}
+	double scale = Video_Fit_Scale(_ScaleInfo.GameWidth, _ScaleInfo.GameHeight);
 
 	_ScaleInfo.DestWidth = (int)((double)_ScaleInfo.GameWidth * scale);
 	_ScaleInfo.DestHeight = (int)((double)_ScaleInfo.GameHeight * scale);

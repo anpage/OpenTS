@@ -43,6 +43,7 @@
 #include <optional>
 
 
+// Set before a switch begins, because the switch sizes the mouse pointer.
 static bool _MenuFrame = false;
 
 
@@ -194,11 +195,13 @@ static bool Switch_Frame(int width, int height, bool resizewindow, bool mapready
 /// <returns>bool; Was the mode changed? If not, nothing has been disturbed.</returns>
 bool Change_Display_Mode(int width, int height)
 {
+	bool const wasmenu = _MenuFrame;
+	_MenuFrame = false;
 	if (!Switch_Frame(width, height, true, true)) {
+		_MenuFrame = wasmenu;
 		return(false);
 	}
 
-	_MenuFrame = false;
 	return(true);
 }
 
@@ -222,6 +225,7 @@ void Enter_Menu_Frame(bool mapready)
 		return;
 	}
 
+	_MenuFrame = true;
 	_MenuFrame = Switch_Frame(size.Width, size.Height, false, mapready);
 }
 
@@ -233,9 +237,18 @@ void Enter_Menu_Frame(bool mapready)
 /// </summary>
 void Leave_Menu_Frame(void)
 {
-	if (_MenuFrame && Switch_Frame(Options.ScreenWidth, Options.ScreenHeight, false, true)) {
-		_MenuFrame = false;
+	if (!_MenuFrame) {
+		return;
 	}
+
+	_MenuFrame = false;
+	_MenuFrame = !Switch_Frame(Options.ScreenWidth, Options.ScreenHeight, false, true);
+}
+
+
+bool Menu_Frame_Active(void)
+{
+	return(_MenuFrame);
 }
 
 
