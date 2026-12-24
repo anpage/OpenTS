@@ -24,6 +24,7 @@
 #include "globals.h"
 #include "init.h"
 #include "language/language.h"
+#include "menuframe.h"
 #include "misc.h"
 #include "mixfile.h"
 #include "msgbox.h"
@@ -42,7 +43,9 @@
 #include <optional>
 
 
-bool Change_Display_Mode(int width, int height);
+static bool _MenuFrame = false;
+
+
 bool Test_Display_Mode_Dialog(int width, int height);
 static void Display_Options_Dialog(void);
 
@@ -86,15 +89,7 @@ void Main_Options_Dialog(void)
 }
 
 
-/// <summary>
-/// Switches the game over to a new render resolution.
-/// Every drawing surface is destroyed and recreated at the new size, so any pointer held
-/// across this call is stale.
-/// </summary>
-/// <param name="width">The width to render at.</param>
-/// <param name="height">The height to render at.</param>
-/// <returns>bool; Was the mode changed? If not, nothing has been disturbed.</returns>
-bool Change_Display_Mode(int width, int height)
+static bool Switch_Frame(int width, int height, bool resizewindow, bool mapready)
 {
 	DebugString("About to set video mode\n");
 
@@ -150,7 +145,7 @@ bool Change_Display_Mode(int width, int height)
 	 * sized themselves, and a window covering the screen, both stay as they are and the
 	 * frame is scaled into them instead.
 	 */
-	if (WindowedMode && Options.WindowWidth <= 0 && Options.WindowHeight <= 0) {
+	if (resizewindow && WindowedMode && Options.WindowWidth <= 0 && Options.WindowHeight <= 0) {
 		// The window grows about its middle, so the picture stays where the player was looking.
 		Main_Window_Resize(width, height);
 	}
@@ -163,6 +158,11 @@ bool Change_Display_Mode(int width, int height)
 
 	Allocate_Surfaces(VisibleRect, Rect(0, 0, temp.Width, VisibleRect.Height), Rect(0, 0, temp.Width, VisibleRect.Height), Rect(0, 0, SidebarClass::SIDE_WIDTH, VisibleRect.Height));
 	LogicalSurface = HiddenSurface;
+
+	if (!mapready) {
+		Show_Mouse();
+		return(true);
+	}
 
 	Map.Set_View_Dimensions(temp);
 
@@ -181,6 +181,61 @@ bool Change_Display_Mode(int width, int height)
 	DebugString("Mode change complete.\n");
 
 	return(true);
+}
+
+
+/// <summary>
+/// Switches the game over to a new render resolution.
+/// Every drawing surface is destroyed and recreated at the new size, so any pointer held
+/// across this call is stale.
+/// </summary>
+/// <param name="width">The width to render at.</param>
+/// <param name="height">The height to render at.</param>
+/// <returns>bool; Was the mode changed? If not, nothing has been disturbed.</returns>
+bool Change_Display_Mode(int width, int height)
+{
+	if (!Switch_Frame(width, height, true, true)) {
+		return(false);
+	}
+
+	_MenuFrame = false;
+	return(true);
+}
+
+
+/// <summary>
+/// Switches to the small frame the menus are drawn in, which the presenter enlarges. The
+/// window and the player's chosen resolution stay as they are. Does nothing when the frame is
+/// already in use or the resolution leaves no room to enlarge the menus. A switch replaces
+/// every drawing surface.
+/// </summary>
+/// <param name="mapready">Has Map.One_Time run? Before then the map is left alone, because it
+/// lays itself out from VisibleRect when that routine runs.</param>
+void Enter_Menu_Frame(bool mapready)
+{
+	if (_MenuFrame) {
+		return;
+	}
+
+	MenuFrameSize const size = Menu_Frame_Size(Options.ScreenWidth, Options.ScreenHeight, Options.IntegerScaling);
+	if (size.Width == VisibleRect.Width && size.Height == VisibleRect.Height) {
+		return;
+	}
+
+	_MenuFrame = Switch_Frame(size.Width, size.Height, false, mapready);
+}
+
+
+/// <summary>
+/// Returns from the menu frame to the player's chosen resolution. Call it before a scenario
+/// or a saved game is read. Does nothing outside the menu frame. A switch replaces every
+/// drawing surface.
+/// </summary>
+void Leave_Menu_Frame(void)
+{
+	if (_MenuFrame && Switch_Frame(Options.ScreenWidth, Options.ScreenHeight, false, true)) {
+		_MenuFrame = false;
+	}
 }
 
 
@@ -213,6 +268,7 @@ bool Test_Display_Mode_Dialog(int width, int height)
 	if (!UI_Confirm_Mode_Dialog()) {
 		DebugString("Resetting display mode @ %dx%d\n", Options.ScreenWidth, Options.ScreenHeight);
 		Change_Display_Mode(Options.ScreenWidth, Options.ScreenHeight);
+		Enter_Menu_Frame();
 		LogicalSurface = HiddenSurface;
 
 		Draw_Menu_Background();
@@ -244,6 +300,8 @@ static void Display_Options_Dialog(void)
 		if (Test_Display_Mode_Dialog(picked->Width, picked->Height)) {
 			Options.ScreenWidth = picked->Width;
 			Options.ScreenHeight = picked->Height;
+			Enter_Menu_Frame();
+			Draw_Menu_Background();
 			break;
 		}
 	}

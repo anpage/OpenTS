@@ -10,4 +10,6 @@
 #pragma once
 
 bool Change_Display_Mode(int width, int height);
+void Enter_Menu_Frame(bool mapready = true);
+void Leave_Menu_Frame(void);
 void Main_Options_Dialog(void);

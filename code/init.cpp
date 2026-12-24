@@ -423,6 +423,10 @@ int Init_Game(int , char * [])
 	**	Play the startup animation.
 	*/
 	if (!Launch::Replaces_Menu()) {
+		if (!Debug_Map) {
+			Enter_Menu_Frame(false);
+		}
+
 		if (Special.IsFromInstall == true) {
 			DebugString("Playing first time intro sequence.\n");
 			Play_Movie("EVA.VQA", THEME_NONE, false);
@@ -964,6 +968,9 @@ restart:
 
 		while (process) {
 
+			// A failed load or an ended game returns here at the game's own resolution.
+			Enter_Menu_Frame();
+
 			/*
 			**	Display menu and fetch selection from player.
 			*/
@@ -1183,6 +1190,8 @@ restart:
 					break;
 			}
 		}
+
+		Leave_Menu_Frame();
 	} else {
 
 		/*

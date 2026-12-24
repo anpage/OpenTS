@@ -50,6 +50,7 @@
 #include "houstype.h"
 #include "init.h"
 #include "language/language.h"
+#include "mainopt.h"
 #include "msgbox.h"
 #include "saveload.h"
 #include "savemgr.h"
@@ -600,6 +601,9 @@ int __cdecl LoadOptionsClass::Compare(const void * p1, const void * p2)
 /// <returns>bool; Was the game loaded?</returns>
 bool LoadOptionsClass::Load_File(const char * file_name)
 {
+	// The load sizes the map's surfaces from the current frame.
+	Leave_Menu_Frame();
+
 	UIWaitBoxClass box;
 	box.Show(Fetch_String(TXT_LOADING));
 	ScenarioActive = false;
